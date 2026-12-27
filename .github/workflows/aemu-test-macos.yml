@@ -258,14 +258,20 @@ env:
                 self.began = now
                 self.count = 0
             image, frame = current()
+            while image is None and frame is None:
+                await asyncio.sleep(0.2)
+                image, frame = current()
+                self.began = time.time()
+                self.count = 0
             if frame is not None:
                 made = frame.reformat(format="yuv420p")
-            elif image is not None:
-                made = av.VideoFrame.from_image(image)
             else:
-                if self.blank is None:
-                    self.blank = Image.new("RGB", fit(1280, 720), (13, 16, 23))
-                made = av.VideoFrame.from_image(self.blank)
+                made = av.VideoFrame.from_image(image)
+            size = (made.width, made.height)
+            if self.blank is None:
+                self.blank = size
+            elif size != self.blank:
+                made = made.reformat(width=self.blank[0], height=self.blank[1], format="yuv420p")
             made.pts = int((time.time() - self.began) * 90000)
             made.time_base = fractions.Fraction(1, 90000)
             state["sent"] += 1
