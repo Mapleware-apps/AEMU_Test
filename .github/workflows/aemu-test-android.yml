@@ -247,6 +247,13 @@ env:
             self.blank = None
 
         async def recv(self):
+            try:
+                return await self.next()
+            except Exception as error:
+                print("Video frame failed: %r" % (error,), flush=True)
+                raise
+
+        async def next(self):
             now = time.time()
             if self.began is None:
                 self.began = now
@@ -409,6 +416,7 @@ env:
         told = 0.0
         last_sent = 0
         probed = False
+        logged = 0.0
         while not state["stop"]:
             now = time.time()
             if now - started > LIMIT or (state["first"] and now - state["first"] > MINUTES * 60):
@@ -418,6 +426,21 @@ env:
                 if await loop.run_in_executor(None, keep, count + 1):
                     count += 1
             channel = state["channel"]
+            if now - logged >= 15:
+                logged = now
+                peer = state.get("peer")
+                print(
+                    "status: frames=%d first=%s channel=%s buffered=%s peer=%s ice=%s"
+                    % (
+                        state["sent"],
+                        bool(state["first"]),
+                        channel.readyState if channel is not None else "none",
+                        channel.bufferedAmount if channel is not None else "-",
+                        peer.connectionState if peer is not None else "none",
+                        peer.iceConnectionState if peer is not None else "none",
+                    ),
+                    flush=True,
+                )
             if channel is not None and channel.readyState == "open":
                 if not probed:
                     probed = True
@@ -456,6 +479,7 @@ env:
                 servers = [RTCIceServer(urls=url) for url in wanted.get("stun", [])][:4]
                 limit(TOP_RATE)
                 peer = RTCPeerConnection(RTCConfiguration(iceServers=servers))
+                state["peer"] = peer
 
                 @peer.on("datachannel")
                 def opened(channel):
