@@ -23,6 +23,10 @@ run-name: 'AEMU test: Windows'
         description: Live view picture height, 360 to 1080
         type: string
         default: '720'
+      shots:
+        description: Seconds between saved screenshots, 0 for none
+        type: string
+        default: '5'
 permissions:
   contents: read
 env:
@@ -35,6 +39,7 @@ env:
   AEMU_OFFER: ${{ inputs.offer }}
   AEMU_FPS: ${{ inputs.fps }}
   AEMU_QUALITY: ${{ inputs.quality }}
+  AEMU_KEEP_S: ${{ inputs.shots }}
   AEMU_STREAM_PY: |
     import asyncio
     import base64
@@ -78,7 +83,7 @@ env:
     MINUTES = number("AEMU_MINUTES", 1, 1, 30)
     FPS = number("AEMU_FPS", 10, 1, 20)
     HEIGHT = min(RATES, key=lambda size: abs(size - number("AEMU_QUALITY", 720, 240, 1080)))
-    KEEP = number("AEMU_KEEP_S", 5, 1, 60)
+    KEEP = number("AEMU_KEEP_S", 5, 0, 300)
     TOP_RATE = int(RATES[HEIGHT] * 1000 * (0.5 + 0.5 * FPS / 20))
 
     state = {"channel": None, "stop": False, "first": 0.0, "size": None, "notes": set(), "loop": None, "sent": 0, "booted": False}
@@ -402,7 +407,7 @@ env:
             now = time.time()
             if now - started > LIMIT or (state["first"] and now - state["first"] > MINUTES * 60):
                 break
-            if state["first"] and now - kept >= KEEP:
+            if KEEP and state["first"] and now - kept >= KEEP:
                 kept = now
                 if await loop.run_in_executor(None, keep, count + 1):
                     count += 1
