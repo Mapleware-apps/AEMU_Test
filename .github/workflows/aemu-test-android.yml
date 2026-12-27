@@ -187,6 +187,10 @@ env:
                     run(["adb", "shell", "input", "keyevent", code])
             return
         try:
+            if SYSTEM == "Linux":
+                ticket = os.path.expanduser("~/.Xauthority")
+                if not os.path.exists(ticket):
+                    open(ticket, "a").close()
             import pyautogui
 
             pyautogui.FAILSAFE = False
