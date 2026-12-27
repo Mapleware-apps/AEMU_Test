@@ -172,7 +172,7 @@ env:
         try:
             import mss
 
-            with mss.mss() as grabber:
+            with (mss.MSS() if hasattr(mss, "MSS") else mss.mss()) as grabber:
                 area = grabber.monitors[1] if len(grabber.monitors) > 1 else grabber.monitors[0]
                 probe = grabber.grab(area)
                 if SYSTEM == "Darwin" and not any(probe.rgb[::997]):
@@ -473,7 +473,7 @@ env:
                 os.makedirs(folder, exist_ok=True)
                 with open(os.path.join(folder, "answer.json"), "w") as file:
                     json.dump(reply, file)
-                print("Live view is ready to connect: %d fps, %dp, up to %d kbps." % (FPS, HEIGHT, TOP_RATE // 1000), flush=True)
+                print("Live view is ready to connect: %d fps, %dp, up to %d kbps. Python %s." % (FPS, HEIGHT, TOP_RATE // 1000, platform.python_version()), flush=True)
             except Exception as error:
                 print("Live view could not start: %s" % error, flush=True)
         elif offer:
@@ -534,7 +534,7 @@ jobs:
         export AEMU_OUT="$RUNNER_TEMP/aemu" AEMU_ANSWER_DIR="$RUNNER_TEMP/aemu-answer"
         mkdir -p "$AEMU_OUT/screens" "$AEMU_ANSWER_DIR"
         printf '%s\n' "$AEMU_STREAM_PY" > "$RUNNER_TEMP/aemu_stream.py"
-        PY=$(command -v python3 || command -v python)
+        PY=$(command -v python3.13 || command -v python3.12 || command -v python3.11 || command -v python3 || command -v python)
         "$PY" -m venv "$RUNNER_TEMP/aemu-venv" || true
         VPY="$RUNNER_TEMP/aemu-venv/bin/python"
         [ -x "$VPY" ] || VPY="$RUNNER_TEMP/aemu-venv/Scripts/python.exe"
