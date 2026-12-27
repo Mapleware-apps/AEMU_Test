@@ -109,6 +109,11 @@ env:
             done = run(["xcrun", "simctl", "io", device, "screenshot", "--type=jpeg", path])
             return open(path, "rb").read() if done.returncode == 0 else None
         if KIND == "android":
+            if not state.get("booted"):
+                ready = run([adb(), "shell", "getprop", "sys.boot_completed"])
+                if ready.returncode != 0 or ready.stdout.strip() != b"1":
+                    return None
+                state["booted"] = True
             done = run([adb(), "exec-out", "screencap", "-p"])
             return done.stdout if done.returncode == 0 and done.stdout[:4] == b"\x89PNG" else None
         if SYSTEM == "Darwin":
