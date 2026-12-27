@@ -75,6 +75,20 @@ env:
         return subprocess.run(args, capture_output=True, timeout=wait)
 
 
+    def adb():
+        import shutil
+
+        found = shutil.which("adb")
+        if found:
+            return found
+        for name in ("ANDROID_HOME", "ANDROID_SDK_ROOT"):
+            root = os.environ.get(name, "")
+            path = os.path.join(root, "platform-tools", "adb")
+            if root and os.path.exists(path):
+                return path
+        return "adb"
+
+
     def udid():
         given = os.environ.get("AEMU_UDID", "")
         if given:
@@ -95,7 +109,7 @@ env:
             done = run(["xcrun", "simctl", "io", device, "screenshot", "--type=jpeg", path])
             return open(path, "rb").read() if done.returncode == 0 else None
         if KIND == "android":
-            done = run(["adb", "exec-out", "screencap", "-p"])
+            done = run([adb(), "exec-out", "screencap", "-p"])
             return done.stdout if done.returncode == 0 and done.stdout[:4] == b"\x89PNG" else None
         if SYSTEM == "Darwin":
             done = run(["screencapture", "-x", "-t", "jpg", path])
@@ -170,21 +184,21 @@ env:
         if KIND == "android":
             if kind == "tap":
                 x, y = point(message, "x", "y")
-                run(["adb", "shell", "input", "tap", str(x), str(y)])
+                run([adb(), "shell", "input", "tap", str(x), str(y)])
             elif kind == "swipe":
                 x1, y1 = point(message, "x", "y")
                 x2, y2 = point(message, "x2", "y2")
                 wait = max(50, min(3000, int(message.get("ms", 300))))
-                run(["adb", "shell", "input", "swipe", str(x1), str(y1), str(x2), str(y2), str(wait)])
+                run([adb(), "shell", "input", "swipe", str(x1), str(y1), str(x2), str(y2), str(wait)])
             elif kind == "text":
                 typed = clean(message.get("s", ""))
                 safe = "".join("%s" if c == " " else ("\\" + c if c in "\\'\"`$&|;<>()*?~#" else c) for c in typed)
                 if safe:
-                    run(["adb", "shell", "input", "text", safe])
+                    run([adb(), "shell", "input", "text", safe])
             elif kind == "key":
                 code = ANDROID_KEYS.get(str(message.get("k", "")))
                 if code:
-                    run(["adb", "shell", "input", "keyevent", code])
+                    run([adb(), "shell", "input", "keyevent", code])
             return
         try:
             if SYSTEM == "Linux":
