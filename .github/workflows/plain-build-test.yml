@@ -1,0 +1,34 @@
+name: Plain build test
+on:
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: How long the pretend build takes
+        type: string
+        default: '70'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Pretend build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Build
+        run: |
+          sudo apt-get install -y x11-apps >/dev/null 2>&1 || true
+          xclock -update 1 -geometry 520x520+60+60 >/dev/null 2>&1 &
+          xeyes -geometry 400x260+640+220 >/dev/null 2>&1 &
+          for I in $(seq 1 ${{ inputs.seconds }}); do echo "building $I"; sleep 1; done
+          # the build ends here
+
+  notes:
+    name: Notes
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo done
