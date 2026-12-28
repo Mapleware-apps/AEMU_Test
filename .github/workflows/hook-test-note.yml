@@ -1,0 +1,8 @@
+name: Hook test note
+on:
+  workflow_dispatch:
+jobs:
+  note:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo 1798497161157
